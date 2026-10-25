@@ -14,7 +14,7 @@
     <main style="text-align: center;">
         <h1>Welcome. How about a game of pong?</h1>
         <div id="controlInstructions">
-            <span>Left: W,S | Right: ↑,↓ | or Touch</span>
+            <span>1P: W/S or ↑/↓ | 2P: Left W/S, Right ↑/↓ | or Touch</span>
         </div>
     </main>
 
@@ -23,14 +23,14 @@
         <div id="playButtonContainer"
             style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
             <div style="display: flex; gap: 20px;">
-                <button id="playButton1P" class="retro-btn">1P Mode</button>
-                <button id="playButton2P" class="retro-btn">2P Mode</button>
+                <button id="playButton1P" class="retro-btn" type="button">1P Mode</button>
+                <button id="playButton2P" class="retro-btn" type="button">2P Mode</button>
             </div>
         </div>
     </div>
 
     <div class="info_panel">
-        <span id="score">Score: 0</span>
+        <span id="score">Score: 0:0</span>
         <span> | </span>
         <div class="hit_count_container">
             <span>Hits:</span>
@@ -41,6 +41,11 @@
             <span>Speed:</span>
             <span id="ball_speed">n/a</span>
         </div>
+    </div>
+
+    <div id="gameControls" class="game_controls" hidden>
+        <button id="pauseButton" class="retro-btn retro-btn-sm" type="button">Pause</button>
+        <button id="resetButton" class="retro-btn retro-btn-sm" type="button">Reset</button>
     </div>
 
     <div id="footer-placeholder"></div>

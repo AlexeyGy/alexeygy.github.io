@@ -79,11 +79,6 @@ function collisionDetection() {
         ball.y = ball.radius; // Snap to edge
     }
 
-    // hit top/bottom wall
-    if (ball.y - ball.radius < 0 || ball.y + ball.radius > canvas.height) {
-        ball.velocityY = -ball.velocityY;
-    }
-
     let player = (ball.x < canvas.width / 2) ? { x: paddleWidth, y: leftPaddleY } : { x: canvas.width - paddleWidth * 2, y: rightPaddleY };
 
     // hit paddle
@@ -149,6 +144,7 @@ function resetGame() {
     ball.velocityY = initialBallSpeed * direction;
 
     numHits = 0;
+    updateHitCount();
     updateBallSpeed();
 }
 
@@ -211,45 +207,96 @@ function render() {
     drawPaddle(0, leftPaddleY);
     drawPaddle(canvas.width - paddleWidth, rightPaddleY);
     drawBall();
+
+    if (isPaused) {
+        ctx.fillStyle = "#FFF";
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = 3;
+        ctx.font = `${Math.max(14, Math.floor(canvas.width / 25))}px "Press Start 2P", monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.strokeText("PAUSED", canvas.width / 2, canvas.height / 2);
+        ctx.fillText("PAUSED", canvas.width / 2, canvas.height / 2);
+    }
 }
 
 function game() {
-    update();
+    if (!isPaused) {
+        update();
+    }
     render();
 }
 
+function updateControlInstructions() {
+    const el = document.getElementById("controlInstructions");
+    if (!el) return;
+    if (!isGameRunning) {
+        el.textContent = "1P: W/S or ↑/↓ | 2P: Left W/S, Right ↑/↓ | or Touch";
+    } else if (isAiActive) {
+        el.textContent = "Move: W/S, ↑/↓, or Touch | Space/Esc: Pause | R: Reset";
+    } else {
+        el.textContent = "Left: W/S | Right: ↑/↓ | Space/Esc: Pause | R: Reset";
+    }
+}
 
 function setupPaddleControls() {
-    // controls
     document.addEventListener("keydown", function (evt) {
+        if (isGameRunning && (evt.key === "ArrowUp" || evt.key === "ArrowDown" || evt.key === " ")) {
+            evt.preventDefault();
+        }
+
+        if (evt.metaKey || evt.ctrlKey || evt.altKey) return;
+
+        if (isGameRunning && !evt.repeat && (evt.key === " " || evt.key === "Escape")) {
+            togglePause();
+            return;
+        }
+
+        if (isGameRunning && !evt.repeat && (evt.key === "r" || evt.key === "R")) {
+            resetMatch();
+            return;
+        }
+
         switch (evt.key) {
-            case "w": // W key
+            case "w":
+            case "W":
                 leftPaddleVelocity = -paddleSpeed;
                 break;
-            case "s": // S key
+            case "s":
+            case "S":
                 leftPaddleVelocity = paddleSpeed;
                 break;
-            case "ArrowUp": // Up arrow
-                rightPaddleVelocity = -paddleSpeed;
+            case "ArrowUp":
+                if (isAiActive) {
+                    leftPaddleVelocity = -paddleSpeed;
+                } else {
+                    rightPaddleVelocity = -paddleSpeed;
+                }
                 break;
-            case "ArrowDown": // Down arrow
-                rightPaddleVelocity = paddleSpeed;
+            case "ArrowDown":
+                if (isAiActive) {
+                    leftPaddleVelocity = paddleSpeed;
+                } else {
+                    rightPaddleVelocity = paddleSpeed;
+                }
                 break;
         }
     });
     document.addEventListener("keyup", function (evt) {
         switch (evt.key) {
-            case "w": // W key
+            case "w":
+            case "W":
+            case "s":
+            case "S":
                 leftPaddleVelocity = 0;
                 break;
-            case "s": // S key
-                leftPaddleVelocity = 0;
-                break;
-            case "ArrowUp": // Up arrow
-                rightPaddleVelocity = 0;
-                break;
-            case "ArrowDown": // Down arrow
-                rightPaddleVelocity = 0;
+            case "ArrowUp":
+            case "ArrowDown":
+                if (isAiActive) {
+                    leftPaddleVelocity = 0;
+                } else {
+                    rightPaddleVelocity = 0;
+                }
                 break;
         }
     });
@@ -279,7 +326,7 @@ function handleTouch(e) {
         const touchX = (touch.clientX - rect.left) * scaleX;
         const touchY = (touch.clientY - rect.top) * scaleY;
 
-        if (touchX < canvas.width / 2) {
+        if (isAiActive || touchX < canvas.width / 2) {
             newLeftTarget = touchY;
         } else {
             newRightTarget = touchY;
@@ -301,22 +348,49 @@ function handleTouch(e) {
 // Game start logic
 let gameInterval;
 let isGameRunning = false;
+let isPaused = false;
 let isAiActive = false;
-
-function isTouchDevice() {
-    return (('ontouchstart' in window) ||
-        (navigator.maxTouchPoints > 0) ||
-        (navigator.msMaxTouchPoints > 0));
-}
-
 
 function startGame() {
     if (isGameRunning) return;
     isGameRunning = true;
+    isPaused = false;
     document.getElementById('playButtonContainer').style.display = 'none';
+    document.getElementById('gameControls').hidden = false;
+    document.getElementById('pauseButton').textContent = 'Pause';
+    updateControlInstructions();
+    updateBallSpeed();
 
     // 60 FPS.
     gameInterval = setInterval(game, 1000 / 60);
+}
+
+function togglePause() {
+    if (!isGameRunning) return;
+    isPaused = !isPaused;
+    document.getElementById('pauseButton').textContent = isPaused ? 'Resume' : 'Pause';
+    render();
+}
+
+function resetMatch() {
+    clearInterval(gameInterval);
+    isGameRunning = false;
+    isPaused = false;
+    leftScore = 0;
+    rightScore = 0;
+    leftPaddleY = (canvas.height - paddleHeight) / 2;
+    rightPaddleY = (canvas.height - paddleHeight) / 2;
+    leftPaddleVelocity = 0;
+    rightPaddleVelocity = 0;
+    leftPaddleTargetY = null;
+    rightPaddleTargetY = null;
+    resetGame();
+    document.getElementById('score').innerText = 'Score: 0:0';
+    document.getElementById('ball_speed').innerText = 'n/a';
+    document.getElementById('gameControls').hidden = true;
+    document.getElementById('playButtonContainer').style.display = '';
+    updateControlInstructions();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
 document.getElementById('playButton2P').addEventListener('click', () => {
@@ -327,6 +401,8 @@ document.getElementById('playButton1P').addEventListener('click', () => {
     isAiActive = true;
     startGame();
 });
+document.getElementById('pauseButton').addEventListener('click', togglePause);
+document.getElementById('resetButton').addEventListener('click', resetMatch);
 
 
 setupPaddleControls();
@@ -334,6 +410,16 @@ setupTouchControls();
 setupMouseControls();
 
 let isMouseDown = false;
+
+function stopMouseDrag() {
+    isMouseDown = false;
+    leftPaddleTargetY = null;
+    rightPaddleTargetY = null;
+    leftPaddleVelocity = 0;
+    if (!isAiActive) {
+        rightPaddleVelocity = 0;
+    }
+}
 
 function setupMouseControls() {
     canvas.addEventListener('mousedown', (e) => {
@@ -345,16 +431,8 @@ function setupMouseControls() {
             handleMouse(e);
         }
     });
-    canvas.addEventListener('mouseup', () => {
-        isMouseDown = false;
-        leftPaddleTargetY = null;
-        rightPaddleTargetY = null;
-    });
-    canvas.addEventListener('mouseleave', () => {
-        isMouseDown = false;
-        leftPaddleTargetY = null;
-        rightPaddleTargetY = null;
-    });
+    canvas.addEventListener('mouseup', stopMouseDrag);
+    canvas.addEventListener('mouseleave', stopMouseDrag);
 }
 
 function handleMouse(e) {
@@ -365,12 +443,16 @@ function handleMouse(e) {
     const mouseX = (e.clientX - rect.left) * scaleX;
     const mouseY = (e.clientY - rect.top) * scaleY;
 
-    if (mouseX < canvas.width / 2) {
+    if (isAiActive || mouseX < canvas.width / 2) {
         leftPaddleTargetY = mouseY;
         rightPaddleTargetY = null;
+        if (!isAiActive) {
+            rightPaddleVelocity = 0;
+        }
     } else {
         rightPaddleTargetY = mouseY;
         leftPaddleTargetY = null;
+        leftPaddleVelocity = 0;
     }
 }
 

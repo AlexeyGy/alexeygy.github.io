@@ -154,6 +154,22 @@ canvas {
     gap: 1rem;
 }
 
+.game_controls {
+    margin-top: 0.75em;
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.game_controls[hidden] {
+    display: none;
+}
+
+.retro-btn-sm {
+    padding: 8px 16px;
+    font-size: 12px;
+}
+
 /* Theme Toggle Animation */
 .theme-icon {
     transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
