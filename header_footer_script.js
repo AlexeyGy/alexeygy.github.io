@@ -13,22 +13,29 @@ function setupThemeToggle() {
   const toggleBtn = document.getElementById("theme-toggle");
   if (!toggleBtn) return;
 
-  const currentTheme = localStorage.getItem("theme");
+  const updateAriaLabel = (isLight) => {
+    toggleBtn.setAttribute(
+      "aria-label",
+      isLight ? "Switch to dark mode" : "Switch to light mode"
+    );
+  };
 
-  if (currentTheme) {
-    document.documentElement.setAttribute("data-theme", currentTheme);
+  const isInitialLight = localStorage.getItem("theme") === "light";
+  if (isInitialLight) {
+    document.documentElement.setAttribute("data-theme", "light");
   }
+  updateAriaLabel(isInitialLight);
 
   toggleBtn.addEventListener("click", () => {
-    let theme = document.documentElement.getAttribute("data-theme");
-    if (theme === "light") {
-      theme = "dark";
-      document.documentElement.removeAttribute("data-theme");
-    } else {
-      theme = "light";
+    const nextIsLight =
+      document.documentElement.getAttribute("data-theme") !== "light";
+    if (nextIsLight) {
       document.documentElement.setAttribute("data-theme", "light");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
     }
-    localStorage.setItem("theme", theme);
+    localStorage.setItem("theme", nextIsLight ? "light" : "dark");
+    updateAriaLabel(nextIsLight);
   });
 }
 
