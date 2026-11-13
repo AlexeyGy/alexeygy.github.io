@@ -4,7 +4,13 @@ function generateFooter() {
     fetch("/footer.html")
       .then((response) => response.text())
       .then((data) => {
-        document.getElementById("footer-placeholder").innerHTML = data;
+        const footerEl = document.getElementById("footer-placeholder");
+        if (!footerEl) return;
+        footerEl.innerHTML = data;
+        const yearEl = document.getElementById("copyright-year");
+        if (yearEl) {
+          yearEl.textContent = String(new Date().getFullYear());
+        }
       });
   });
 }
