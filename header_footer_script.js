@@ -1,4 +1,7 @@
-//--- function definitions ---//
+if (localStorage.getItem("theme") === "light") {
+  document.documentElement.setAttribute("data-theme", "light");
+}
+
 function generateFooter() {
   document.addEventListener("DOMContentLoaded", function () {
     fetch("/footer.html")
@@ -26,10 +29,8 @@ function setupThemeToggle() {
     );
   };
 
-  const isInitialLight = localStorage.getItem("theme") === "light";
-  if (isInitialLight) {
-    document.documentElement.setAttribute("data-theme", "light");
-  }
+  const isInitialLight =
+    document.documentElement.getAttribute("data-theme") === "light";
   updateAriaLabel(isInitialLight);
 
   toggleBtn.addEventListener("click", () => {
@@ -50,12 +51,13 @@ function generateHeader() {
     fetch("/menu.html")
       .then((response) => response.text())
       .then((data) => {
-        document.getElementById("nav-placeholder").innerHTML = data;
+        const navEl = document.getElementById("nav-placeholder");
+        if (!navEl) return;
+        navEl.innerHTML = data;
         setupThemeToggle();
       });
   });
 }
 
-//--- function usage ---//
 generateHeader();
 generateFooter();
