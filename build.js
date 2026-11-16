@@ -1,85 +1,76 @@
 import { marked } from "marked";
 import * as fs from "fs/promises";
 import { glob } from "glob";
-import * as path from "path"; // We need 'path' for file utilities
+import * as path from "path";
+import { fileURLToPath } from "url";
 const { JSDOM } = await import("jsdom");
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const resolvePath = (...segments) => path.join(rootDir, ...segments);
+
 // --- Setup ---
-const postsDir = "posts"; // Where your .md files are
-const OUTPUT_FILENAME = "blog.html"; // The name of the single file
+const postsDir = resolvePath("posts");
+const OUTPUT_FILENAME = resolvePath("blog.html");
 
-// Regex to extract the first title from the markdown file
-const FIRST_TITLE_REGEX = /^#\s(.*)\n/;
+const FIRST_TITLE_REGEX = /^#\s+(.*)/m;
+const DATE_PREFIX_REGEX = /^(\d{4}-\d{2}-\d{2})\b/;
 
-/**
- * This is your main HTML template.
- * It takes the giant string of all posts and wraps it.
- */
 async function getPageTemplate(allPostsHtml, title = "Blog") {
-  return fs.readFile("blog_template.html", "utf-8").then((template) => {
-    const dom = new JSDOM(template).window.document;
-    dom.querySelector("main").innerHTML = allPostsHtml;
-    dom.querySelector("title").innerHTML = title;
-    return dom.documentElement.outerHTML;
-  });
+  const template = await fs.readFile(resolvePath("blog_template.html"), "utf-8");
+  const dom = new JSDOM(template).window.document;
+  dom.querySelector("main").innerHTML = allPostsHtml;
+  dom.querySelector("title").textContent = title;
+  return "<!DOCTYPE html>\n" + dom.documentElement.outerHTML;
 }
-
-// --- Build Script Logic ---
 
 async function buildSite() {
   console.log("Starting server-side build for blog...");
 
-  // 0. Cleanup blog directory
-  await fs.rm("blog", { recursive: true, force: true });
-  await fs.mkdir("blog");
+  await fs.rm(resolvePath("blog"), { recursive: true, force: true });
+  await fs.mkdir(resolvePath("blog"), { recursive: true });
 
-  // 1. Find all markdown files
   const mdFiles = glob.sync(`${postsDir}/*.md`);
-
   if (mdFiles.length === 0) {
     console.log("No md files found. Exiting.");
     return;
   }
 
-  let postLinks = [];
-
-  // 2. Loop through each file, parse it, and add to the string
+  const posts = [];
   for (const file of mdFiles) {
-    console.log(`Processing: ${file}`);
-
     const slug = path.basename(file, ".md");
-
     const markdown = await fs.readFile(file, "utf-8");
-
-    const title = markdown.match(FIRST_TITLE_REGEX)[1];
-
-    // Use marked to parse the file content
-    const htmlContent = marked.parse(markdown);
-
-    // Create a directory for this post
-    await fs.mkdir(`blog/${slug}`, { recursive: true });
-
-    // Write the index.html inside that directory
-    await fs.writeFile(
-      `blog/${slug}/index.html`,
-      await getPageTemplate(htmlContent, title)
-    );
-
-    // Add linkage to this post to our master string as a link
-    postLinks.push(`
-        <a class="blog-post-link" href="/blog/${slug}/">${title}</a>
-        `);
+    const titleMatch = markdown.match(FIRST_TITLE_REGEX);
+    const title = titleMatch ? titleMatch[1].trim() : slug;
+    const dateMatch = title.match(DATE_PREFIX_REGEX);
+    const date = dateMatch ? dateMatch[1] : "";
+    posts.push({ file, slug, markdown, title, date });
   }
 
-  // 3. Wrap all the post HTML in our main template
+  // Sort newest posts first
+  posts.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+
+  const postLinks = [];
+  for (const post of posts) {
+    console.log(`Processing: ${post.file}`);
+    const htmlContent = marked.parse(post.markdown);
+
+    await fs.mkdir(resolvePath("blog", post.slug), { recursive: true });
+    await fs.writeFile(
+      resolvePath("blog", post.slug, "index.html"),
+      await getPageTemplate(htmlContent, post.title)
+    );
+
+    postLinks.push(
+      `        <a class="blog-post-link" href="/blog/${post.slug}/">${post.title}</a>`
+    );
+  }
+
   const finalHtml = await getPageTemplate(
-    `<h1>Blog</h1>${postLinks.join("\n")}`
+    `<h1>Blog</h1>\n${postLinks.join("\n")}\n`
   );
 
-  // 4. Write the single, final HTML file
   await fs.writeFile(OUTPUT_FILENAME, finalHtml);
-
   console.log(`All posts compiled into: ${OUTPUT_FILENAME}`);
 }
 
-// Run the build
 buildSite();
