@@ -157,6 +157,7 @@ canvas {
 .game_controls {
     margin-top: 0.75em;
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     gap: 1rem;
 }
