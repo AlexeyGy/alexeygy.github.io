@@ -26,6 +26,7 @@ html {
     color: var(--text-color);
     font-family: 'Press Start 2P', monospace;
     line-height: 1.5em;
+    -webkit-font-smoothing: antialiased;
     cursor: var(--cursor-url), auto;
     transition: background 0.3s, color 0.3s;
 }
@@ -102,7 +103,8 @@ main {
 }
 
 #controlInstructions {
-    font-size: .8rem;
+    font-size: 12px;
+    line-height: 20px;
 }
 
 canvas {
@@ -128,7 +130,7 @@ canvas {
     font-size: 16px;
     cursor: var(--cursor-url), auto;
     text-transform: uppercase;
-    transition: all 0.2s;
+    transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s, color 0.2s;
     box-shadow: 4px 4px 0px var(--text-color);
 }
 
@@ -145,9 +147,12 @@ canvas {
 }
 
 .info_panel {
-    margin-top: 0.5em;
+    margin-top: 10px;
+    padding: 2px 0;
     color: var(--text-color);
     font-family: 'Press Start 2P', monospace;
+    font-size: 16px;
+    line-height: 24px;
     text-align: center;
     display: flex;
     justify-content: center;
@@ -169,6 +174,111 @@ canvas {
 .retro-btn-sm {
     padding: 8px 16px;
     font-size: 12px;
+}
+
+.padel-ball-btn {
+    position: absolute;
+    top: -16px;
+    right: -16px;
+    width: 34px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: var(--cursor-url), auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    contain: layout style;
+    z-index: 2;
+}
+
+.padel-ball-icon {
+    display: block;
+    will-change: transform;
+    animation: padel-ball-bounce 1.35s cubic-bezier(0.33, 0, 0.67, 1) infinite;
+    transition: transform 0.2s ease;
+}
+
+.padel-ball-shadow {
+    display: block;
+    width: 14px;
+    height: 4px;
+    margin-top: 2px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.35);
+    will-change: transform, opacity;
+    animation: padel-shadow-pulse 1.35s cubic-bezier(0.33, 0, 0.67, 1) infinite;
+}
+
+.padel-ball-btn:hover .padel-ball-icon {
+    transform: translateY(-4px) scale(1.12);
+}
+
+.padel-ball-btn[aria-pressed="true"] .padel-ball-icon {
+    animation: none;
+    transform: translateY(-2px) scale(1.06);
+}
+
+.padel-ball-btn[aria-pressed="true"] .padel-ball-icon circle {
+    stroke: #42a5f5;
+    stroke-width: 2.6;
+}
+
+.padel-ball-btn[aria-pressed="true"] .padel-ball-shadow {
+    animation: none;
+    background: rgba(66, 165, 245, 0.7);
+}
+
+.padel-ball-btn.is-loading .padel-ball-icon {
+    animation: padel-ball-spin 0.6s linear infinite;
+}
+
+@keyframes padel-ball-bounce {
+    0%, 100% {
+        transform: translateY(0) scale(1.06, 0.94);
+    }
+    45% {
+        transform: translateY(-8px) scale(0.97, 1.03);
+    }
+}
+
+@keyframes padel-shadow-pulse {
+    0%, 100% {
+        transform: scaleX(1.15);
+        opacity: 0.45;
+    }
+    45% {
+        transform: scaleX(0.65);
+        opacity: 0.2;
+    }
+}
+
+@keyframes padel-ball-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .padel-ball-icon,
+    .padel-ball-shadow {
+        animation: none;
+    }
+}
+
+#score.golden-point {
+    color: #ffd54f;
+    text-shadow: 0 0 8px rgba(255, 213, 79, 0.55);
+}
+
+[data-theme="light"] #score.golden-point {
+    color: #b27a00;
+    text-shadow: 0 0 6px rgba(212, 160, 23, 0.35);
 }
 
 /* Theme Toggle Animation */

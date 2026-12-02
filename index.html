@@ -12,7 +12,7 @@
 <body>
     <div id="nav-placeholder"></div>
     <main style="text-align: center;">
-        <h1>Welcome. How about a game of pong?</h1>
+        <h1>Welcome. How about a game of <span id="gameTitleName">pong</span>?</h1>
         <div id="controlInstructions">
             <span>1P: W/S or ↑/↓ | 2P: Left W/S, Right ↑/↓ | or Touch</span>
         </div>
@@ -20,6 +20,15 @@
 
     <div class="pong-container">
         <canvas id="pongCanvas" role="img" aria-label="Interactive Pong game canvas"></canvas>
+        <button id="padelToggle" class="padel-ball-btn" type="button" aria-pressed="false"
+            aria-label="Switch to 3D Padel mode" title="Switch to Padel 3D (or type 'padel')">
+            <svg class="padel-ball-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5" fill="#e6ff2a" stroke="#1565c0" stroke-width="2" />
+                <path d="M6 6.8 C10 10.2, 10 13.8, 6 17.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+                <path d="M18 6.8 C14 10.2, 14 13.8, 18 17.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <span class="padel-ball-shadow" aria-hidden="true"></span>
+        </button>
         <div id="playButtonContainer"
             style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
             <div style="display: flex; gap: 20px;">
